@@ -61,3 +61,17 @@ The `visual_style_engine.visualize` module provides the first target-specific ad
 Source-fidelity safeguards are mandatory: terminology, facts, numbers, sequence, caveats, and relationships must be preserved; unsupported claims and silent omissions are prohibited. A caller may explicitly override visual-role styles for a run, but cannot disable these safeguards.
 
 The adapter resolves semantic tokens to prompt-level capability statuses and retains unsupported paths. It does not generate an infographic, inspect rendered text, or guarantee exact typography or pixel-level rendering. Rendered output still requires a separate inspection step.
+
+## /visualize rendered-output QA
+
+The `visual_style_engine.visualize_qa` module defines a fail-closed inspection record for a specific rendered artifact. It requires provenance for the source content and rendered image (including a caller-supplied SHA-256), model/version, inspection method, reviewer, timestamp, and evidence for each required check:
+
+- source terminology and wording fidelity;
+- spelling/transcription accuracy and numeric values/units;
+- sequence and causal flow;
+- Futuristic AI core versus Modern Corporate surrounding-style separation;
+- hierarchy, readability/contrast, clipping/cropping, omissions/caveats, and diagram relationships.
+
+`evaluate_visualize_inspection(...)` blocks missing or invalid checks and Critical/Major Fail, Blocked, or Not run outcomes. Check severities are fixed by the contract and cannot be downgraded by the caller. A complete passing record means the supplied inspection evidence passed the gate; it does not prove that the image bytes, hash, evidence references, OCR, or reviewer observations were independently verified.
+
+**Important limitation:** this is an evidence contract and evaluator, not a computer-vision implementation. It does not load image files, perform OCR, compare source text to pixels, or inspect layout automatically. `manual` and `vision-assisted` identify how the reviewer performed the inspection; neither is inferred by the library. If no real rendered image or inspection evidence is available, do not create a passing record.
