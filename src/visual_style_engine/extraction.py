@@ -17,11 +17,11 @@ Dimension = Literal[
 ]
 SourceType = Literal["image", "document", "webpage", "video", "other"]
 
-DIMENSIONS: tuple[str, ...] = (
+REQUIRED_DIMENSIONS: tuple[str, ...] = (
     "palette", "typography", "grid_layout", "hierarchy", "spacing",
     "imagery", "graphic_elements", "texture_material", "atmosphere",
-    "motion_cues",
 )
+DIMENSIONS: tuple[str, ...] = REQUIRED_DIMENSIONS + ("motion_cues",)
 _EVIDENCE_STATUSES = {"Observed", "Estimated", "Unknown"}
 _CONFIDENCE = {"High", "Medium", "Low"}
 _SOURCE_TYPES = {"image", "document", "webpage", "video", "other"}
@@ -153,6 +153,10 @@ def create_reference_extraction(
             raise ValueError(f"Invalid confidence for {finding.dimension}.")
         if finding.evidence_status == "Unknown" and finding.transferable_properties:
             raise ValueError("Unknown dimensions cannot contain transferable properties.")
+        if finding.evidence_status in {"Observed", "Estimated"} and not finding.observations:
+            raise ValueError("Observed or Estimated dimensions require an observation.")
+        if finding.evidence_status == "Unknown" and not finding.uncertainties:
+            raise ValueError("Unknown dimensions require an uncertainty note.")
         for observation in finding.observations + finding.uncertainties:
             if not isinstance(observation, str) or not observation.strip():
                 raise ValueError("Observations and uncertainties must be non-empty strings.")
@@ -178,9 +182,9 @@ def create_reference_extraction(
                 raise ValueError("Unknown dimensions cannot supply transferable properties.")
         by_dimension[finding.dimension] = finding
 
-    missing = sorted(set(DIMENSIONS) - by_dimension.keys())
+    missing = sorted(set(REQUIRED_DIMENSIONS) - by_dimension.keys())
     if missing:
-        raise ValueError(f"All ten extraction dimensions must be represented; missing: {missing}.")
+        raise ValueError(f"All nine core extraction dimensions must be represented; missing: {missing}.")
     if not isinstance(excluded_content, tuple) or any(
         not isinstance(item, str) or not item.strip() for item in excluded_content
     ):
@@ -190,7 +194,7 @@ def create_reference_extraction(
     ):
         raise ValueError("provenance_note must be omitted or a non-empty string.")
 
-    ordered = tuple(by_dimension[name] for name in DIMENSIONS)
+    ordered = tuple(by_dimension[name] for name in DIMENSIONS if name in by_dimension)
     return ReferenceExtraction(
         source_reference=source_reference,
         source_type=source_type,
