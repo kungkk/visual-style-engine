@@ -12,6 +12,7 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+visual-qa = ["Pillow>=10.0", "pytesseract>=0.3.10"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

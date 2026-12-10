@@ -75,3 +75,29 @@ The `visual_style_engine.visualize_qa` module defines a fail-closed inspection r
 `evaluate_visualize_inspection(...)` blocks missing or invalid checks and Critical/Major Fail, Blocked, or Not run outcomes. Check severities are fixed by the contract and cannot be downgraded by the caller. A complete passing record means the supplied inspection evidence passed the gate; it does not prove that the image bytes, hash, evidence references, OCR, or reviewer observations were independently verified.
 
 **Important limitation:** this is an evidence contract and evaluator, not a computer-vision implementation. It does not load image files, perform OCR, compare source text to pixels, or inspect layout automatically. `manual` and `vision-assisted` identify how the reviewer performed the inspection; neither is inferred by the library. If no real rendered image or inspection evidence is available, do not create a passing record.
+
+## Executable raster and OCR inspection
+
+The optional `visual_style_engine.image_inspection` module reads actual raster bytes, verifies that the image can be decoded, computes SHA-256 from those bytes, records dimensions/format, runs an explicit OCR provider, and reports:
+
+- OCR text and per-span confidence;
+- text similarity against supplied source copy;
+- missing and unexpected numeric tokens (including percentages);
+- OCR text regions close to image edges as potential clipping risks.
+
+Install the optional Python dependencies with `pip install -e ".[visual-qa,dev]"`. The built-in `TesseractOCR` provider additionally requires the Tesseract system executable and the appropriate language data. Other OCR engines can implement the small `OCRProvider.extract(image)` protocol.
+
+Example:
+
+```python
+from visual_style_engine.image_inspection import TesseractOCR, inspect_rendered_image
+
+report = inspect_rendered_image(
+    "rendered-infographic.png",
+    source_text="Paste the authoritative source text here",
+    ocr_provider=TesseractOCR(language="eng"),
+)
+print(report.to_dict())
+```
+
+OCR is probabilistic. Low-confidence spans, missing/unexpected numbers, and edge-risk regions require review; text similarity is a diagnostic, not a proof of semantic equivalence. This backend does not yet check spelling against a dictionary, visual hierarchy, color contrast, hybrid-style separation, or diagram meaning. Those require a language/vision evaluator and explicit evidence. The backend never fabricates a pass when OCR is unavailable.
