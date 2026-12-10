@@ -111,5 +111,5 @@ def test_rejects_invalid_transfer_path():
             ExtractedProperty("constraints.preserve_identity", "false", "Observed"),
         ),
     )
-    with pytest.raises(ValueError, match="paths"):
+    with pytest.raises(ValueError, match="path must"):
         extract(dimensions=tuple(data))
