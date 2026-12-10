@@ -47,3 +47,9 @@ The harness evaluates supplied records; it does not itself execute visual tests,
 ## Status
 
 Implementation remains in progress. No application adapter, MCP server, UI, database, or visual renderer is claimed.
+
+## Target adapter capability contract
+
+The `visual_style_engine.adapter` module declares target-specific capability paths and produces explicit mapping receipts for semantic tokens. Each path is classified as Supported, Partial, Unsupported, or Not applicable, with a rationale. Missing declarations default to Unsupported rather than being silently dropped.
+
+Adapter metadata includes an ID/version, target ID, execution mode (prompt-only, instruction-only, or executable), constraints, evidence references, and a QA profile. The resolution is a capability classification only: it does not launch or control an application, render output, or prove that a target accepted a setting. An `executable` declaration describes the adapter's intended mode, not evidence of execution.
