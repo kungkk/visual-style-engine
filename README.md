@@ -53,3 +53,11 @@ Implementation remains in progress. No application adapter, MCP server, UI, data
 The `visual_style_engine.adapter` module declares target-specific capability paths and produces explicit mapping receipts for semantic tokens. Each path is classified as Supported, Partial, Unsupported, or Not applicable, with a rationale. Missing declarations default to Unsupported rather than being silently dropped.
 
 Adapter metadata includes an ID/version, target ID, execution mode (prompt-only, instruction-only, or executable), constraints, evidence references, and a QA profile. The resolution is a capability classification only: it does not launch or control an application, render output, or prove that a target accepted a setting. An `executable` declaration describes the adapter's intended mode, not evidence of execution.
+
+## Concrete /visualize adapter
+
+The `visual_style_engine.visualize` module provides the first target-specific adapter on top of the generic capability contract. Its default `VisualizePolicy` assigns Futuristic AI styling to the central/core module and Modern Corporate styling to surrounding modules, following the enabled /visualize Skill.
+
+Source-fidelity safeguards are mandatory: terminology, facts, numbers, sequence, caveats, and relationships must be preserved; unsupported claims and silent omissions are prohibited. A caller may explicitly override visual-role styles for a run, but cannot disable these safeguards.
+
+The adapter resolves semantic tokens to prompt-level capability statuses and retains unsupported paths. It does not generate an infographic, inspect rendered text, or guarantee exact typography or pixel-level rendering. Rendered output still requires a separate inspection step.
