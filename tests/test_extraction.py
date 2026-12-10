@@ -51,11 +51,11 @@ def test_requires_verified_source_access():
         extract(source_access_verified=False)
 
 
-def test_requires_all_ten_dimensions_and_orders_them():
-    with pytest.raises(ValueError, match="All ten"):
-        extract(dimensions=findings()[:-1])
-    result = extract()
-    assert tuple(item.dimension for item in result.dimensions) == DIMENSIONS
+def test_requires_nine_core_dimensions_and_allows_optional_motion_cues():
+    data = findings()
+    result = extract(dimensions=data[:-1])
+    assert tuple(item.dimension for item in result.dimensions) == DIMENSIONS[:-1]
+    assert tuple(item.dimension for item in extract().dimensions) == DIMENSIONS
 
 
 def test_rejects_duplicate_dimensions():
