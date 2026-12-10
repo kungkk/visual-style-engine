@@ -88,7 +88,7 @@ class ReferenceExtraction:
             "description": f"Draft extracted from {self.source_type} reference.",
             "version": "0.1.0",
             "schema_version": 1,
-            "family": "editorial-magazine",
+            "family": None,
             "tags": ["extracted-draft"],
             "design_language": design_language,
             "atmosphere": atmosphere,
@@ -159,10 +159,17 @@ def create_reference_extraction(
         for item in finding.transferable_properties:
             if not isinstance(item, ExtractedProperty):
                 raise ValueError("Transferable properties must be ExtractedProperty records.")
-            if not isinstance(item.path, str) or not (
-                item.path.startswith("design_language.") or item.path.startswith("atmosphere.")
-            ):
-                raise ValueError("Transferable property paths must target design_language or atmosphere.")
+            if not isinstance(item.path, str):
+                raise ValueError("Transferable property paths must be strings.")
+            parts = item.path.split(".")
+            valid_design_path = (
+                len(parts) == 3
+                and parts[0] == "design_language"
+                and parts[1] in {"typography", "palette", "composition", "imagery", "graphic_elements"}
+            )
+            valid_atmosphere_path = len(parts) == 2 and parts[0] == "atmosphere"
+            if not (valid_design_path or valid_atmosphere_path):
+                raise ValueError("Transferable property path must be a valid design_language or atmosphere leaf.")
             if not isinstance(item.value, str) or not item.value.strip():
                 raise ValueError("Transferable property values must be non-empty semantic tokens.")
             if item.evidence_status not in {"Observed", "Estimated"}:
