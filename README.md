@@ -55,3 +55,6 @@ This is an evidence-capture contract, not an image-analysis engine: it does not 
 ## Status
 
 Implementation remains in progress. No application adapter, MCP server, UI, database, or visual renderer is claimed.
+
+
+`compare_reference_extractions(left, right)` compares transferable semantic properties dimension by dimension and reports Match, Partial match, Difference, or Unknown / not comparable. It intentionally does not calculate an aggregate similarity percentage; missing or unknown evidence remains explicitly non-comparable.
