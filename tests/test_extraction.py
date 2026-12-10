@@ -142,7 +142,15 @@ def test_comparison_reports_match_partial_difference_and_unknown_without_score()
     assert compare_reference_extractions(left, same).findings[0].status == "Match"
     assert compare_reference_extractions(left, partial).findings[0].status == "Partial match"
     assert compare_reference_extractions(left, different).findings[0].status == "Difference"
-    unknown = compare_reference_extractions(left, extract())
+    unknown_data = list(findings())
+    unknown_data[0] = DimensionFinding(
+        dimension="palette",
+        evidence_status="Unknown",
+        confidence="Low",
+        uncertainties=("Palette could not be assessed.",),
+    )
+    unknown_reference = extract(dimensions=tuple(unknown_data))
+    unknown = compare_reference_extractions(left, unknown_reference)
     assert unknown.findings[0].status == "Unknown / not comparable"
     assert not hasattr(unknown, "similarity_percentage")
 
