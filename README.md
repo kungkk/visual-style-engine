@@ -44,6 +44,17 @@ assert gate.ready
 
 The harness evaluates supplied records; it does not itself execute visual tests, verify evidence URLs, inspect target outputs, publish presets, or persist a central evidence ledger.
 
+## Reference extraction contract
+
+The `visual_style_engine.extraction` module records read-only, evidence-labelled observations across ten dimensions: palette, typography, grid/layout, hierarchy, spacing, imagery, graphic elements, texture/material, atmosphere, and optional motion cues. Each dimension records Observed, Estimated, or Unknown evidence and a High, Medium, or Low confidence level.
+
+`create_reference_extraction(...)` requires explicit confirmation that the actual source content was accessible. A locator, filename, thumbnail, or remembered description alone is not source-access evidence. Sparse Draft proposals preserve provenance, excluded source content, and unknown fields; they are marked `registry_ready: false` until all canonical preset requirements are supplied and validated.
+
+This is an evidence-capture contract, not an image-analysis engine: it does not sample pixels, identify exact fonts or colours, infer authorship/software, inspect image files, or automatically extract visual properties. Callers supply the observations and evidence status.
+
 ## Status
 
 Implementation remains in progress. No application adapter, MCP server, UI, database, or visual renderer is claimed.
+
+
+`compare_reference_extractions(left, right)` compares transferable semantic properties dimension by dimension and reports Match, Partial match, Difference, or Unknown / not comparable. It intentionally does not calculate an aggregate similarity percentage; missing or unknown evidence remains explicitly non-comparable.
