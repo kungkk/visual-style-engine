@@ -11,10 +11,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Protocol, Sequence
 
-from .visualize_qa import VISUALIZE_CHECKS
-
 VISION_PROMPT_VERSION = "visualize-visual-review-1.0"
-VISUAL_REVIEW_CHECKS = ("HYB-01", "HIER-01", "READ-01", "CLIP-01", "REL-01")
+VISION_REVIEW_CHECKS = ("HYB-01", "HIER-01", "READ-01", "CLIP-01", "REL-01")
 VISION_REVIEW_PROMPT = """Inspect only visible visual properties of this rendered infographic.
 Return one finding for each requested check, with outcome Pass, Fail, Unknown, or Blocked,
 a concise observed description, confidence from 0 to 1, and evidence describing the
@@ -41,8 +39,8 @@ class VisionFinding:
 
     def validate(self) -> tuple[str, ...]:
         errors: list[str] = []
-        if self.check_id not in VISUAL_REVIEW_CHECKS:
-            errors.append(f"check_id must be one of {VISUAL_REVIEW_CHECKS}")
+        if self.check_id not in VISION_REVIEW_CHECKS:
+            errors.append(f"check_id must be one of {VISION_REVIEW_CHECKS}")
         if self.outcome not in {"Pass", "Fail", "Unknown", "Blocked"}:
             errors.append("outcome must be Pass, Fail, Unknown, or Blocked")
         if not isinstance(self.observed, str) or not self.observed.strip():
@@ -176,7 +174,7 @@ def evaluate_vision_inspection(report: VisionInspectionReport) -> VisionInspecti
         if finding.check_id in by_id:
             blockers.append(f"{finding.check_id}: duplicate vision finding")
         by_id[finding.check_id] = finding
-    for check_id in VISUAL_REVIEW_CHECKS:
+    for check_id in VISION_REVIEW_CHECKS:
         finding = by_id.get(check_id)
         if finding is None:
             blockers.append(f"{check_id}: required visual finding is missing")
