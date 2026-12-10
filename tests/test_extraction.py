@@ -52,7 +52,9 @@ def test_requires_verified_source_access():
 
 
 def test_requires_all_ten_dimensions_and_orders_them():
-    result = extract(dimensions=findings()[:-1])
+    with pytest.raises(ValueError, match="All ten"):
+        extract(dimensions=findings()[:-1])
+    result = extract()
     assert tuple(item.dimension for item in result.dimensions) == DIMENSIONS
 
 
@@ -79,6 +81,7 @@ def test_unknown_dimension_cannot_supply_transferable_properties():
 def test_sparse_draft_preserves_unknowns_without_inventing_tokens():
     draft = extract().to_draft_preset(preset_id="reference-draft", name="Reference Draft")
     assert draft["lifecycle"] == "Draft"
+    assert draft["family"] is None
     assert draft["design_language"] == {"palette": {"background": "warm-neutral"}}
     assert draft["atmosphere"] == {}
     assert draft["registry_ready"] is False
