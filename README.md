@@ -74,7 +74,7 @@ The `visual_style_engine.visualize_qa` module defines a fail-closed inspection r
 
 `evaluate_visualize_inspection(...)` blocks missing or invalid checks and Critical/Major Fail, Blocked, or Not run outcomes. Check severities are fixed by the contract and cannot be downgraded by the caller. A complete passing record means the supplied inspection evidence passed the gate; it does not prove that the image bytes, hash, evidence references, OCR, or reviewer observations were independently verified.
 
-**Important limitation:** this is an evidence contract and evaluator, not a computer-vision implementation. It does not load image files, perform OCR, compare source text to pixels, or inspect layout automatically. `manual` and `vision-assisted` identify how the reviewer performed the inspection; neither is inferred by the library. If no real rendered image or inspection evidence is available, do not create a passing record.
+This remains an evidence contract/evaluator. Automatic visual assessment is provided separately through the injected vision provider contract below.
 
 ## Executable raster and OCR inspection
 
@@ -100,4 +100,35 @@ report = inspect_rendered_image(
 print(report.to_dict())
 ```
 
-OCR is probabilistic. Low-confidence spans, missing/unexpected numbers, and edge-risk regions require review; text similarity is a diagnostic, not a proof of semantic equivalence. This backend does not yet check spelling against a dictionary, visual hierarchy, color contrast, hybrid-style separation, or diagram meaning. Those require a language/vision evaluator and explicit evidence. The backend never fabricates a pass when OCR is unavailable.
+OCR is probabilistic. Low-confidence spans, missing/unexpected numbers, and edge-risk regions require review; text similarity is a diagnostic, not a proof of semantic equivalence. OCR does not validate factual meaning, sequence, omissions, visual hierarchy, color contrast, hybrid-style separation, or diagram semantics. The backend never fabricates a pass when OCR is unavailable.
+
+## Provider-neutral vision inspection
+
+The optional `visual_style_engine.vision_inspection` module defines a provider-neutral interface for visual-only assessment of a rendered raster image. It reads and decodes the actual image bytes, computes their SHA-256, records dimensions and provider/model/prompt versions, then passes the bytes and a versioned inspection prompt to an explicitly injected `VisionInspectionProvider`.
+
+The five visual checks are:
+
+- `HYB-01`: Futuristic AI core versus Modern Corporate surrounding-style separation;
+- `HIER-01`: visual hierarchy and information grouping;
+- `READ-01`: visible text legibility and contrast;
+- `CLIP-01`: clipping, cropping, overlap, and safe margins;
+- `REL-01`: visible connector and diagram relationship clarity.
+
+Example provider shape:
+
+```python
+class MyVisionProvider:
+    provider_id = "my-provider"
+    provider_version = "1.0"
+    model_id = "vision-model"
+    model_version = "2026-12"
+
+    def inspect(self, image_bytes, media_type, prompt):
+        # Call an authorized vision model and normalize its response
+        # into a sequence of VisionFinding records.
+        ...
+```
+
+No live provider, API client, credentials, or network call is bundled. The library does not choose a vendor or send data anywhere unless the caller supplies a provider implementation. Tests use a deterministic fake provider; they do not call a vision model.
+
+Each finding includes outcome, confidence, observed description, and evidence. Missing, duplicate, Fail, Unknown, or Blocked visual findings fail closed. A model cannot claim source terminology, numeric accuracy, sequence, factual correctness, or omission checks: those remain separate OCR/source and human-review responsibilities. A machine-clear visual result is **not** an overall release pass; human review remains mandatory because model judgments are probabilistic and evidence may be incomplete.
