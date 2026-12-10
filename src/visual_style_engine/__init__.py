@@ -3,6 +3,7 @@ from .models import PresetValidationError, ResolutionReceipt, ResolvedPreset, Va
 from .qa import EvidenceRecord, ReleaseGateResult, evaluate_release_gate
 from .adapter import AdapterPath, AdapterResolution, TargetAdapter, TokenMapping, resolve_adapter, validate_adapter
 from .visualize import VisualizeAdapterResolution, VisualizePolicy, create_visualize_adapter, resolve_visualize_adapter, validate_visualize_policy
+from .visualize_qa import VisualInspectionCheck, VisualizeInspectionRecord, VisualizeInspectionResult, evaluate_visualize_inspection
 from .resolver import resolve_preset
 from .validator import validate_preset
 
@@ -14,4 +15,6 @@ __all__ = [
     "resolve_adapter", "validate_adapter",
     "VisualizeAdapterResolution", "VisualizePolicy", "create_visualize_adapter",
     "resolve_visualize_adapter", "validate_visualize_policy",
+    "VisualInspectionCheck", "VisualizeInspectionRecord", "VisualizeInspectionResult",
+    "evaluate_visualize_inspection",
 ]
