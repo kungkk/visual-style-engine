@@ -1,0 +1,194 @@
+"""Read-only, evidence-labelled reference extraction contracts.
+
+This module records supplied observations. It does not inspect image pixels or
+perform computer-vision inference.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from typing import Literal
+
+EvidenceStatus = Literal["Observed", "Estimated", "Unknown"]
+Confidence = Literal["High", "Medium", "Low"]
+Dimension = Literal[
+    "palette", "typography", "grid_layout", "hierarchy", "spacing",
+    "imagery", "graphic_elements", "texture_material", "atmosphere",
+    "motion_cues",
+]
+SourceType = Literal["image", "document", "webpage", "video", "other"]
+
+DIMENSIONS: tuple[str, ...] = (
+    "palette", "typography", "grid_layout", "hierarchy", "spacing",
+    "imagery", "graphic_elements", "texture_material", "atmosphere",
+    "motion_cues",
+)
+_EVIDENCE_STATUSES = {"Observed", "Estimated", "Unknown"}
+_CONFIDENCE = {"High", "Medium", "Low"}
+_SOURCE_TYPES = {"image", "document", "webpage", "video", "other"}
+
+
+@dataclass(frozen=True)
+class ExtractedProperty:
+    """One transferable semantic token with explicit evidence provenance."""
+
+    path: str
+    value: str
+    evidence_status: EvidenceStatus
+
+
+@dataclass(frozen=True)
+class DimensionFinding:
+    """Evidence and uncertainty for one extraction dimension."""
+
+    dimension: Dimension
+    evidence_status: EvidenceStatus
+    confidence: Confidence
+    observations: tuple[str, ...] = ()
+    transferable_properties: tuple[ExtractedProperty, ...] = ()
+    uncertainties: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class ReferenceExtraction:
+    """Read-only extraction record; construction is validated by the factory."""
+
+    source_reference: str
+    source_type: SourceType
+    scope: str
+    dimensions: tuple[DimensionFinding, ...]
+    excluded_content: tuple[str, ...] = ()
+    provenance_note: str | None = None
+
+    def to_dict(self) -> dict[str, object]:
+        """Return a plain-data record suitable for JSON serialization."""
+        return asdict(self)
+
+    def to_draft_preset(self, *, preset_id: str, name: str) -> dict[str, object]:
+        """Create a sparse Draft proposal; unknown tokens are never invented.
+
+        The result intentionally remains a proposal, not a validated canonical
+        preset. Missing schema-required tokens must be resolved before registry
+        admission.
+        """
+        design_language: dict[str, dict[str, str]] = {}
+        atmosphere: dict[str, str] = {}
+        for finding in self.dimensions:
+            for item in finding.transferable_properties:
+                if item.evidence_status == "Unknown":
+                    continue
+                if item.path.startswith("design_language."):
+                    _, section, leaf = item.path.split(".", 2)
+                    design_language.setdefault(section, {})[leaf] = item.value
+                elif item.path.startswith("atmosphere."):
+                    _, leaf = item.path.split(".", 1)
+                    atmosphere[leaf] = item.value
+        return {
+            "id": preset_id,
+            "name": name,
+            "description": f"Draft extracted from {self.source_type} reference.",
+            "version": "0.1.0",
+            "schema_version": 1,
+            "family": "editorial-magazine",
+            "tags": ["extracted-draft"],
+            "design_language": design_language,
+            "atmosphere": atmosphere,
+            "constraints": {
+                "preserve_content": True,
+                "preserve_identity": True,
+                "prevent_unrequested_text": True,
+                "prevent_unrequested_decoration": True,
+            },
+            "supported_targets": [],
+            "provenance": {
+                "source_reference": self.source_reference,
+                "source_type": self.source_type,
+                "scope": self.scope,
+                "provenance_note": self.provenance_note,
+                "evidence": [asdict(item) for item in self.dimensions],
+                "excluded_content": list(self.excluded_content),
+            },
+            "lifecycle": "Draft",
+            "draft_status": "incomplete_extraction_proposal",
+            "registry_ready": False,
+        }
+
+
+def create_reference_extraction(
+    *,
+    source_reference: str,
+    source_access_verified: bool,
+    source_type: SourceType,
+    scope: str,
+    dimensions: tuple[DimensionFinding, ...],
+    excluded_content: tuple[str, ...] = (),
+    provenance_note: str | None = None,
+) -> ReferenceExtraction:
+    """Validate supplied evidence and create a read-only extraction record.
+
+    A reference locator alone is insufficient: the caller must affirm that the
+    actual source content was accessible during inspection.
+    """
+    if source_access_verified is not True:
+        raise ValueError("Source access must be verified before extraction.")
+    if not isinstance(source_reference, str) or not source_reference.strip():
+        raise ValueError("source_reference must be a non-empty locator.")
+    if source_type not in _SOURCE_TYPES:
+        raise ValueError(f"source_type must be one of {sorted(_SOURCE_TYPES)}.")
+    if not isinstance(scope, str) or not scope.strip():
+        raise ValueError("scope must be a non-empty description.")
+
+    if not isinstance(dimensions, tuple):
+        raise ValueError("dimensions must be a tuple of DimensionFinding records.")
+    by_dimension: dict[str, DimensionFinding] = {}
+    for finding in dimensions:
+        if not isinstance(finding, DimensionFinding):
+            raise ValueError("Every dimension entry must be a DimensionFinding.")
+        if finding.dimension not in DIMENSIONS:
+            raise ValueError(f"Unknown extraction dimension: {finding.dimension!r}.")
+        if finding.dimension in by_dimension:
+            raise ValueError(f"Duplicate extraction dimension: {finding.dimension}.")
+        if finding.evidence_status not in _EVIDENCE_STATUSES:
+            raise ValueError(f"Invalid evidence status for {finding.dimension}.")
+        if finding.confidence not in _CONFIDENCE:
+            raise ValueError(f"Invalid confidence for {finding.dimension}.")
+        if finding.evidence_status == "Unknown" and finding.transferable_properties:
+            raise ValueError("Unknown dimensions cannot contain transferable properties.")
+        for observation in finding.observations + finding.uncertainties:
+            if not isinstance(observation, str) or not observation.strip():
+                raise ValueError("Observations and uncertainties must be non-empty strings.")
+        for item in finding.transferable_properties:
+            if not isinstance(item, ExtractedProperty):
+                raise ValueError("Transferable properties must be ExtractedProperty records.")
+            if not isinstance(item.path, str) or not (
+                item.path.startswith("design_language.") or item.path.startswith("atmosphere.")
+            ):
+                raise ValueError("Transferable property paths must target design_language or atmosphere.")
+            if not isinstance(item.value, str) or not item.value.strip():
+                raise ValueError("Transferable property values must be non-empty semantic tokens.")
+            if item.evidence_status not in {"Observed", "Estimated"}:
+                raise ValueError("Transferable properties must be Observed or Estimated.")
+            if finding.evidence_status == "Unknown":
+                raise ValueError("Unknown dimensions cannot supply transferable properties.")
+        by_dimension[finding.dimension] = finding
+
+    missing = sorted(set(DIMENSIONS) - by_dimension.keys())
+    if missing:
+        raise ValueError(f"All ten extraction dimensions must be represented; missing: {missing}.")
+    if not isinstance(excluded_content, tuple) or any(
+        not isinstance(item, str) or not item.strip() for item in excluded_content
+    ):
+        raise ValueError("excluded_content must be a tuple of non-empty strings.")
+    if provenance_note is not None and (
+        not isinstance(provenance_note, str) or not provenance_note.strip()
+    ):
+        raise ValueError("provenance_note must be omitted or a non-empty string.")
+
+    ordered = tuple(by_dimension[name] for name in DIMENSIONS)
+    return ReferenceExtraction(
+        source_reference=source_reference,
+        source_type=source_type,
+        scope=scope,
+        dimensions=ordered,
+        excluded_content=excluded_content,
+        provenance_note=provenance_note,
+    )
