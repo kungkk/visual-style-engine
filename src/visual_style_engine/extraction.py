@@ -203,3 +203,107 @@ def create_reference_extraction(
         excluded_content=excluded_content,
         provenance_note=provenance_note,
     )
+
+
+ComparisonStatus = Literal["Match", "Partial match", "Difference", "Unknown / not comparable"]
+
+
+@dataclass(frozen=True)
+class ComparisonFinding:
+    """A dimension-level comparison; deliberately has no aggregate score."""
+
+    dimension: Dimension
+    status: ComparisonStatus
+    shared_paths: tuple[str, ...] = ()
+    differing_paths: tuple[str, ...] = ()
+    note: str | None = None
+
+
+@dataclass(frozen=True)
+class ExtractionComparison:
+    """Dimension-by-dimension comparison of two extracted references."""
+
+    left_source_reference: str
+    right_source_reference: str
+    findings: tuple[ComparisonFinding, ...]
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+
+def compare_reference_extractions(
+    left: ReferenceExtraction,
+    right: ReferenceExtraction,
+) -> ExtractionComparison:
+    """Compare normalized properties without claiming perceptual similarity.
+
+    A dimension is Unknown / not comparable if either side is unknown or if
+    either side has no transferable semantic properties for that dimension.
+    Match requires identical path/value maps; Partial match requires at least
+    one shared path/value pair and at least one difference; otherwise the
+    dimension is Difference. No aggregate similarity percentage is produced.
+    """
+    if not isinstance(left, ReferenceExtraction) or not isinstance(right, ReferenceExtraction):
+        raise TypeError("Both comparison inputs must be ReferenceExtraction records.")
+
+    left_by_dimension = {item.dimension: item for item in left.dimensions}
+    right_by_dimension = {item.dimension: item for item in right.dimensions}
+    findings: list[ComparisonFinding] = []
+
+    for dimension in DIMENSIONS:
+        left_finding = left_by_dimension.get(dimension)
+        right_finding = right_by_dimension.get(dimension)
+        if left_finding is None or right_finding is None:
+            findings.append(ComparisonFinding(
+                dimension=dimension,
+                status="Unknown / not comparable",
+                note="One reference has no finding for this dimension.",
+            ))
+            continue
+        if (
+            left_finding.evidence_status == "Unknown"
+            or right_finding.evidence_status == "Unknown"
+        ):
+            findings.append(ComparisonFinding(
+                dimension=dimension,
+                status="Unknown / not comparable",
+                note="At least one reference marks this dimension Unknown.",
+            ))
+            continue
+
+        left_map = {item.path: item.value for item in left_finding.transferable_properties}
+        right_map = {item.path: item.value for item in right_finding.transferable_properties}
+        if not left_map or not right_map:
+            findings.append(ComparisonFinding(
+                dimension=dimension,
+                status="Unknown / not comparable",
+                note="Both references need comparable transferable properties.",
+            ))
+            continue
+
+        shared = tuple(sorted(
+            path for path in left_map.keys() & right_map.keys()
+            if left_map[path] == right_map[path]
+        ))
+        differing = tuple(sorted(
+            path for path in left_map.keys() | right_map.keys()
+            if left_map.get(path) != right_map.get(path)
+        ))
+        if not differing:
+            status: ComparisonStatus = "Match"
+        elif shared:
+            status = "Partial match"
+        else:
+            status = "Difference"
+        findings.append(ComparisonFinding(
+            dimension=dimension,
+            status=status,
+            shared_paths=shared,
+            differing_paths=differing,
+        ))
+
+    return ExtractionComparison(
+        left_source_reference=left.source_reference,
+        right_source_reference=right.source_reference,
+        findings=tuple(findings),
+    )
