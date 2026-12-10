@@ -114,3 +114,52 @@ def test_rejects_invalid_transfer_path():
     )
     with pytest.raises(ValueError, match="path must"):
         extract(dimensions=tuple(data))
+
+
+def with_palette(background, accent="muted-gold"):
+    data = list(findings())
+    data[0] = DimensionFinding(
+        dimension="palette",
+        evidence_status="Observed",
+        confidence="High",
+        observations=("Palette tokens supplied for comparison.",),
+        transferable_properties=(
+            ExtractedProperty("design_language.palette.background", background, "Observed"),
+            ExtractedProperty("design_language.palette.accent", accent, "Observed"),
+        ),
+    )
+    return extract(dimensions=tuple(data))
+
+
+def test_comparison_reports_match_partial_difference_and_unknown_without_score():
+    from visual_style_engine.extraction import compare_reference_extractions
+
+    left = with_palette("warm-neutral", "muted-gold")
+    same = with_palette("warm-neutral", "muted-gold")
+    partial = with_palette("warm-neutral", "deep-blue")
+    different = with_palette("cool-gray", "deep-blue")
+
+    assert compare_reference_extractions(left, same).findings[0].status == "Match"
+    assert compare_reference_extractions(left, partial).findings[0].status == "Partial match"
+    assert compare_reference_extractions(left, different).findings[0].status == "Difference"
+    unknown = compare_reference_extractions(left, extract())
+    assert unknown.findings[0].status == "Unknown / not comparable"
+    assert not hasattr(unknown, "similarity_percentage")
+
+
+def test_comparison_is_symmetric_and_retains_dimension_evidence():
+    from visual_style_engine.extraction import compare_reference_extractions
+
+    left = with_palette("warm-neutral")
+    right = with_palette("cool-gray")
+    forward = compare_reference_extractions(left, right)
+    reverse = compare_reference_extractions(right, left)
+    assert forward.findings[0].status == reverse.findings[0].status
+    assert forward.findings[0].differing_paths == reverse.findings[0].differing_paths
+
+
+def test_comparison_rejects_non_extraction_inputs():
+    from visual_style_engine.extraction import compare_reference_extractions
+
+    with pytest.raises(TypeError, match="ReferenceExtraction"):
+        compare_reference_extractions("not-an-extraction", extract())
