@@ -1,0 +1,26 @@
+{
+  "id": "modern-editorial-board",
+  "name": "Modern Editorial Board",
+  "description": "Sophisticated contemporary editorial art direction with restrained graphic treatment.",
+  "version": "1.0.0",
+  "schema_version": 1,
+  "family": "editorial-magazine",
+  "tags": ["editorial", "magazine", "photography", "refined"],
+  "design_language": {
+    "typography": {"heading": "elegant-editorial", "body": "modern-sans-serif", "hierarchy": "strong"},
+    "palette": {"primary": "warm-neutral", "secondary": "charcoal", "accent": "muted-gold", "background": "ivory"},
+    "composition": {"grid": "asymmetric-editorial", "balance": "refined", "whitespace": "generous"},
+    "imagery": {"treatment": "photographic", "framing": "intentional", "layering": "controlled"},
+    "graphic_elements": {"borders": "subtle", "shapes": "restrained-geometric", "texture": "minimal"}
+  },
+  "atmosphere": {"mood": "sophisticated", "visual_density": "medium-low", "contrast": "controlled"},
+  "constraints": {
+    "preserve_content": true,
+    "preserve_identity": true,
+    "prevent_unrequested_text": true,
+    "prevent_unrequested_decoration": true
+  },
+  "supported_targets": ["portrait", "infographic", "presentation", "poster", "moodboard", "image-generation"],
+  "provenance": {"origin": "visual-style-curated", "source_reference": null},
+  "lifecycle": "Draft"
+}
