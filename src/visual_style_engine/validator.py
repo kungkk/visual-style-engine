@@ -7,7 +7,7 @@ from typing import Any
 from .models import PresetValidationError, ValidationIssue
 
 _ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-_SEMVER = re.compile(r"^\\d+\\.\\d+\\.\\d+$")
+_SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 _LIFECYCLES = {"Draft", "Preview", "Validated", "Published", "Deprecated"}
 _REQUIRED_CONSTRAINTS = {
     "preserve_content": True,
