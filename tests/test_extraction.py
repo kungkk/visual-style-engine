@@ -107,6 +107,7 @@ def test_rejects_invalid_transfer_path():
         dimension="palette",
         evidence_status="Observed",
         confidence="High",
+        observations=("A palette property was incorrectly mapped to a safeguard.",),
         transferable_properties=(
             ExtractedProperty("constraints.preserve_identity", "false", "Observed"),
         ),
